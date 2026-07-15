@@ -58,6 +58,7 @@ self.onmessage = (event) => {
       const height = sharedView[i + 5];
 
       const didCommit = sharedView[i + 6] as 0 | 1;
+      const isUnmemoized = sharedView[i + 7] as 0 | 1;
       const outline = {
         id: sharedView[i],
         name: names[i / OUTLINE_ARRAY_SIZE],
@@ -72,6 +73,7 @@ self.onmessage = (event) => {
         targetWidth: width,
         targetHeight: height,
         didCommit,
+        isUnmemoized,
       };
       const key = String(outline.id);
 
@@ -84,6 +86,7 @@ self.onmessage = (event) => {
         existingOutline.targetWidth = width;
         existingOutline.targetHeight = height;
         existingOutline.didCommit = didCommit;
+        existingOutline.isUnmemoized = isUnmemoized;
       } else {
         activeOutlines.set(key, outline);
       }

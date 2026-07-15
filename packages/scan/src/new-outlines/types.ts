@@ -7,6 +7,7 @@ export interface OutlineData {
   width: number;
   height: number;
   didCommit: 0 | 1;
+  isUnmemoized: 0 | 1;
 }
 
 export interface ActiveOutline {
@@ -23,6 +24,7 @@ export interface ActiveOutline {
   targetHeight: number;
   frame: number;
   didCommit: 1 | 0;
+  isUnmemoized: 1 | 0;
 }
 
 export interface BlueprintOutline {
@@ -30,6 +32,7 @@ export interface BlueprintOutline {
   count: number;
   elements: Element[];
   didCommit: 1 | 0;
+  isUnmemoized: 1 | 0;
 }
 
 declare global {

@@ -26,6 +26,7 @@ import {
 import { log, logIntro } from "~web/utils/log";
 import { inspectorUpdateSignal } from "~web/views/inspector/states";
 import { OUTLINE_ARRAY_SIZE, drawCanvas, initCanvas, updateOutlines, updateScroll } from "./canvas";
+import { isCompilerMemoized } from "./is-compiler-memoized";
 import type { ActiveOutline, BlueprintOutline, OutlineData } from "./types";
 import { getChangedPropsDetailed } from "~web/views/inspector/utils";
 
@@ -49,6 +50,7 @@ const outlineFiber = (fiber: Fiber) => {
   const blueprint = blueprintMap.get(fiber);
   const nearestFibers = getNearestHostFibers(fiber);
   const didCommit = didFiberCommit(fiber);
+  const isUnmemoized = isCompilerMemoized(fiber) ? 0 : 1;
 
   if (!blueprint) {
     blueprintMap.set(fiber, {
@@ -56,6 +58,7 @@ const outlineFiber = (fiber: Fiber) => {
       count: 1,
       elements: nearestFibers.map((fiber) => fiber.stateNode),
       didCommit: didCommit ? 1 : 0,
+      isUnmemoized,
     });
     blueprintMapKeys.add(fiber);
   } else {
@@ -211,7 +214,7 @@ const flushOutlines = async () => {
         const blueprint = blueprints[i];
         const id = blueprintIds[i];
         const { x, y, width, height } = blueprintRects[i];
-        const { count, name, didCommit } = blueprint;
+        const { count, name, didCommit, isUnmemoized } = blueprint;
 
         if (worker) {
           const scaledIndex = i * OUTLINE_ARRAY_SIZE;
@@ -222,6 +225,7 @@ const flushOutlines = async () => {
           sharedView[scaledIndex + 4] = width;
           sharedView[scaledIndex + 5] = height;
           sharedView[scaledIndex + 6] = didCommit;
+          sharedView[scaledIndex + 7] = isUnmemoized;
           blueprintNames[i] = name;
         } else {
           outlineData ||= new Array(blueprints.length);
@@ -233,7 +237,8 @@ const flushOutlines = async () => {
             y,
             width,
             height,
-            didCommit: didCommit as 0 | 1,
+            didCommit,
+            isUnmemoized,
           };
         }
       }

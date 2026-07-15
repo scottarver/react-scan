@@ -1,6 +1,6 @@
 import type { ActiveOutline, OutlineData } from "./types";
 
-export const OUTLINE_ARRAY_SIZE = 7;
+export const OUTLINE_ARRAY_SIZE = 8;
 const MONO_FONT = "Menlo,Consolas,Monaco,Liberation Mono,Lucida Console,monospace";
 
 const INTERPOLATION_SPEED = 0.2;
@@ -16,6 +16,8 @@ const MAX_LABEL_LENGTH = 40;
 const TOTAL_FRAMES = 45;
 
 const PRIMARY_COLOR = "115,97,230";
+const UNMEMOIZED_COLOR = "238,65,65";
+const UNMEMOIZED_DASH_PATTERN = [4, 3];
 
 function sortEntry(prev: [number, string[]], next: [number, string[]]): number {
   return next[0] - prev[0];
@@ -76,7 +78,7 @@ export const updateOutlines = (
   activeOutlines: Map<string, ActiveOutline>,
   outlines: OutlineData[],
 ) => {
-  for (const { id, name, count, x, y, width, height, didCommit } of outlines) {
+  for (const { id, name, count, x, y, width, height, didCommit, isUnmemoized } of outlines) {
     const outline: ActiveOutline = {
       id,
       name,
@@ -91,6 +93,7 @@ export const updateOutlines = (
       targetWidth: width,
       targetHeight: height,
       didCommit,
+      isUnmemoized,
     };
     const key = String(outline.id);
 
@@ -103,6 +106,7 @@ export const updateOutlines = (
       existingOutline.targetWidth = width;
       existingOutline.targetHeight = height;
       existingOutline.didCommit = didCommit;
+      existingOutline.isUnmemoized = isUnmemoized;
     } else {
       activeOutlines.set(key, outline);
     }
@@ -149,6 +153,7 @@ export const drawCanvas = (
       width: number;
       height: number;
       alpha: number;
+      isUnmemoized: 0 | 1;
     }
   >();
 
@@ -187,16 +192,22 @@ export const drawCanvas = (
       width,
       height,
       alpha,
+      isUnmemoized: outline.isUnmemoized,
     };
     if (alpha > rect.alpha) {
       rect.alpha = alpha;
     }
+    if (outline.isUnmemoized) {
+      rect.isUnmemoized = 1;
+    }
     rectMap.set(rectKey, rect);
   }
 
-  for (const { x, y, width, height, alpha } of rectMap.values()) {
-    ctx.strokeStyle = `rgba(${PRIMARY_COLOR},${alpha})`;
+  for (const { x, y, width, height, alpha, isUnmemoized } of rectMap.values()) {
+    const color = isUnmemoized ? UNMEMOIZED_COLOR : PRIMARY_COLOR;
+    ctx.strokeStyle = `rgba(${color},${alpha})`;
     ctx.lineWidth = 1;
+    ctx.setLineDash(isUnmemoized ? UNMEMOIZED_DASH_PATTERN : []);
 
     // Offset by 0.5px for crisp 1px strokes on pixel boundaries
     const rx = Math.round(x) + 0.5;
@@ -207,9 +218,11 @@ export const drawCanvas = (
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
     ctx.stroke();
-    ctx.fillStyle = `rgba(${PRIMARY_COLOR},${alpha * 0.1})`;
+    ctx.fillStyle = `rgba(${color},${alpha * 0.1})`;
     ctx.fill();
   }
+
+  ctx.setLineDash([]);
 
   ctx.font = `11px ${MONO_FONT}`;
 
